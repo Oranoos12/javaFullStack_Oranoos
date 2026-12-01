@@ -5,6 +5,7 @@ package be.pxl.delivery.service;
 import be.pxl.delivery.dto.response.RunResponse;
 import be.pxl.delivery.dto.response.RunStopResponse;
 import be.pxl.delivery.dto.request.SlotRequest;
+import be.pxl.delivery.dto.response.SlotAvailabilityResponse;
 import be.pxl.delivery.dto.response.SlotResponse;
 import be.pxl.delivery.exception.ForbiddenException;
 import be.pxl.delivery.exception.RunNotFoundException;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class DeliveryService {
@@ -62,6 +64,14 @@ public class DeliveryService {
         );
 
         return toResponse(slotRepository.save(slot));
+    }
+
+    public SlotAvailabilityResponse checkSlot(Long slotId) {
+        Optional<DeliverySlot> slot = slotRepository.findById(slotId);
+        if (slot.isEmpty()) {
+            return new SlotAvailabilityResponse(slotId, false);
+        }
+        return new SlotAvailabilityResponse(slotId, slot.get().hasRoom());
     }
 
     public List<RunResponse> findMyRuns(String role, String driverId) {

@@ -1,21 +1,30 @@
 package be.pxl.order.service;
 
+import be.pxl.order.client.DeliveryClient;
+import be.pxl.order.client.InventoryClient;
+import be.pxl.order.client.RecipeClient;
+import be.pxl.order.dto.client.*;
 import be.pxl.order.dto.request.AddressDto;
 import be.pxl.order.dto.response.OrderLineResponse;
 import be.pxl.order.dto.request.OrderRequest;
 import be.pxl.order.dto.response.OrderResponse;
 import be.pxl.order.exception.ForbiddenException;
+import be.pxl.order.exception.InsufficientStockException;
 import be.pxl.order.exception.OrderNotFoundException;
+import be.pxl.order.exception.SlotFullException;
 import be.pxl.order.model.Address;
 import be.pxl.order.model.Order;
 import be.pxl.order.model.OrderLine;
 import be.pxl.order.repository.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class OrderService {
@@ -23,9 +32,21 @@ public class OrderService {
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     private final OrderRepository orderRepository;
+    private final RecipeClient recipeClient;
+    private final InventoryClient inventoryClient;
+    private final DeliveryClient deliveryClient;
+    private final RabbitTemplate rabbitTemplate;
 
-    public OrderService(OrderRepository orderRepository) {
+
+    public OrderService(OrderRepository orderRepository, RecipeClient recipeClient,
+                        InventoryClient inventoryClient, DeliveryClient deliveryClient,
+                        RabbitTemplate rabbitTemplate) {
+
         this.orderRepository = orderRepository;
+        this.recipeClient = recipeClient;
+        this.inventoryClient = inventoryClient;
+        this.deliveryClient = deliveryClient;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     public OrderResponse placeOrder(String role, String customerId, OrderRequest request) {
@@ -40,8 +61,31 @@ public class OrderService {
         order.setSlotId(request.slotId());
         order.setDeliveryAddress(toAddress(request.address()));
 
-        order.confirm();
+        Map<Long, Double> totals = new LinkedHashMap<>();
+        for (Long recipeId : request.recipeIds()) {
+            RecipeDto recipe = recipeClient.findById(recipeId);
+            order.getLines().add(new OrderLine(recipe.id(), recipe.name()));
 
+            for (RecipeIngredientDto ingredient : recipe.ingredients()) {
+                double needed = ingredient.quantityPerPerson() * request.persons();
+                double current = totals.getOrDefault(ingredient.ingredientId(), 0.0);
+                totals.put(ingredient.ingredientId(), current + needed);
+            }
+        }
+
+        List<OrderItem> items = new ArrayList<>();
+        for (Map.Entry<Long, Double> entry : totals.entrySet()) {
+            items.add(new OrderItem(entry.getKey(), entry.getValue()));
+        }
+        AvailabilityResponse stock = inventoryClient.checkAvailability(new AvailabilityRequest(items));
+        if (!stock.available()) {
+            throw new InsufficientStockException(stock.message());
+        }
+        SlotAvailabilityResponse slot = deliveryClient.checkSlot(request.slotId());
+        if (!slot.available()) {
+            throw new SlotFullException(request.slotId());
+        }
+        order.confirm();
         Order saved = orderRepository.save(order);
 
         log.info("Bestelling {} bevestigd", saved.getId());

@@ -2,6 +2,7 @@ package be.pxl.delivery.controller;
 
 import be.pxl.delivery.dto.response.RunResponse;
 import be.pxl.delivery.dto.request.SlotRequest;
+import be.pxl.delivery.dto.response.SlotAvailabilityResponse;
 import be.pxl.delivery.dto.response.SlotResponse;
 import be.pxl.delivery.service.DeliveryService;
 import jakarta.validation.Valid;
@@ -37,6 +38,11 @@ public class DeliveryController {
     public SlotResponse createSlot(@RequestHeader(value = "X-User-Role", required = false) String role,
                                    @Valid @RequestBody SlotRequest request) {
         return deliveryService.createSlot(role, request);
+    }
+
+    @GetMapping("/slots/{id}/availability")
+    public SlotAvailabilityResponse checkSlot(@PathVariable Long id) {
+        return deliveryService.checkSlot(id);
     }
 
     @GetMapping("/runs/mine")
