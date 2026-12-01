@@ -1,0 +1,187 @@
+services:
+
+  recipe-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: recipe
+    ports:
+      - "3316:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      retries: 20
+
+  orders-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: orders
+    ports:
+      - "3317:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      retries: 20
+
+  inventory-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inventory
+    ports:
+      - "3318:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      retries: 20
+
+  delivery-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: delivery
+    ports:
+      - "3319:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    restart: on-failure
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+
+  loki:
+    image: grafana/loki:3.7.7
+    ports:
+      - "3100:3100"
+
+  grafana:
+    image: grafana/grafana:13.2.1
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+    volumes:
+      - ./grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+    depends_on:
+      - loki
+
+  config-service:
+    build: ./config-service
+    ports:
+      - "8088:8088"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8088/application/default"]
+      interval: 5s
+      retries: 30
+
+  discovery-service:
+    build: ./discovery-service
+    ports:
+      - "8061:8061"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+    depends_on:
+      config-service:
+        condition: service_healthy
+
+  gateway-service:
+    build: ./gateway-service
+    ports:
+      - "8080:8080"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+
+  recipe-service:
+    build: ./recipe-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      DB_URL: jdbc:mysql://recipe-db:3306/recipe
+      RABBIT_HOST: rabbitmq
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      recipe-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  order-service:
+    build: ./order-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      DB_URL: jdbc:mysql://orders-db:3306/orders
+      RABBIT_HOST: rabbitmq
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      orders-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  inventory-service:
+    build: ./inventory-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      DB_URL: jdbc:mysql://inventory-db:3306/inventory
+      RABBIT_HOST: rabbitmq
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      inventory-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  delivery-service:
+    build: ./delivery-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      DB_URL: jdbc:mysql://delivery-db:3306/delivery
+      RABBIT_HOST: rabbitmq
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      delivery-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notification-service:
+    build: ./notification-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      RABBIT_HOST: rabbitmq
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
