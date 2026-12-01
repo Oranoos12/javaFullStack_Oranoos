@@ -1,0 +1,67 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: recipe-service
+              uri: lb://recipe-service
+              predicates:
+                - Path=/api/recipes/**,/api/ingredients/**
+            - id: order-service
+              uri: lb://order-service
+              predicates:
+                - Path=/api/orders/**
+            - id: inventory-service
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/inventory/**
+            - id: delivery-service
+              uri: lb://delivery-service
+              predicates:
+                - Path=/api/delivery/**
+            - id: recipe-docs
+              uri: lb://recipe-service
+              predicates:
+                - Path=/recipe/v3/api-docs
+              filters:
+                - StripPrefix=1
+            - id: order-docs
+              uri: lb://order-service
+              predicates:
+                - Path=/order/v3/api-docs
+              filters:
+                - StripPrefix=1
+            - id: inventory-docs
+              uri: lb://inventory-service
+              predicates:
+                - Path=/inventory/v3/api-docs
+              filters:
+                - StripPrefix=1
+            - id: delivery-docs
+              uri: lb://delivery-service
+              predicates:
+                - Path=/delivery/v3/api-docs
+              filters:
+                - StripPrefix=1
+          globalcors:
+            corsConfigurations:
+              '[/**]':
+                allowedOrigins: "http://localhost:4200"
+                allowedMethods: "*"
+                allowedHeaders: "*"
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: recipe-service
+        url: /recipe/v3/api-docs
+      - name: order-service
+        url: /order/v3/api-docs
+      - name: inventory-service
+        url: /inventory/v3/api-docs
+      - name: delivery-service
+        url: /delivery/v3/api-docs
