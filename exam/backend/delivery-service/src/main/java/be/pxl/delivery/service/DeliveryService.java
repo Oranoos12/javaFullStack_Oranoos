@@ -2,6 +2,10 @@ package be.pxl.delivery.service;
 
 
 
+import be.pxl.delivery.dto.event.DeliveryStartedEvent;
+import be.pxl.delivery.dto.event.OrderCancelledEvent;
+import be.pxl.delivery.dto.event.OrderConfirmedEvent;
+import be.pxl.delivery.dto.event.OrderDeliveredEvent;
 import be.pxl.delivery.dto.response.RunResponse;
 import be.pxl.delivery.dto.response.RunStopResponse;
 import be.pxl.delivery.dto.request.SlotRequest;
@@ -15,8 +19,11 @@ import be.pxl.delivery.model.DeliverySlot;
 import be.pxl.delivery.model.RunStop;
 import be.pxl.delivery.repository.DeliveryRunRepository;
 import be.pxl.delivery.repository.DeliverySlotRepository;
+import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -32,11 +39,14 @@ public class DeliveryService {
 
     private final DeliverySlotRepository slotRepository;
     private final DeliveryRunRepository runRepository;
+    private final RabbitTemplate rabbitTemplate;
 
     public DeliveryService(DeliverySlotRepository slotRepository,
-                           DeliveryRunRepository runRepository) {
+                           DeliveryRunRepository runRepository,
+                           RabbitTemplate rabbitTemplate) {
         this.slotRepository = slotRepository;
         this.runRepository = runRepository;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     public List<SlotResponse> findSlots() {
@@ -90,12 +100,11 @@ public class DeliveryService {
         checkChauffeur(role);
 
         DeliveryRun run = getOwnRun(driverId, runId);
-
         run.start();
-
         DeliveryRun saved = runRepository.save(run);
 
         log.info("Rit {} gestart", runId);
+        publish("delivery.started", new DeliveryStartedEvent(saved.getId(), saved.openOrderIds()));
 
         return toResponse(saved);
     }
@@ -106,7 +115,6 @@ public class DeliveryService {
                                      Long orderId) {
 
         checkChauffeur(role);
-
         DeliveryRun run = getOwnRun(driverId, runId);
 
         if (run.findStop(orderId) == null) {
@@ -114,12 +122,46 @@ public class DeliveryService {
         }
 
         run.markDelivered(orderId);
-
         DeliveryRun saved = runRepository.save(run);
 
         log.info("Bestelling {} geleverd in rit {}", orderId, runId);
-
+        publish("delivery.completed", new OrderDeliveredEvent(orderId));
         return toResponse(saved);
+    }
+    @Transactional
+
+    public void planOrder(OrderConfirmedEvent event) {
+        Optional<DeliverySlot> slot = slotRepository.findById(event.slotId());
+
+        if (slot.isPresent()) {
+            slot.get().book();
+            slotRepository.save(slot.get());
+        }
+
+        DeliveryRun run = runRepository.findBySlotId(event.slotId())
+                .orElse(new DeliveryRun(event.slotId(), DEFAULT_DRIVER));
+
+        run.addStop(event.orderId(), event.address());
+        runRepository.save(run);
+        log.info("Bestelling {} ingepland in leverslot {}", event.orderId(), event.slotId());
+    }
+
+    @Transactional
+    public void cancelOrder(OrderCancelledEvent event) {
+        Optional<DeliverySlot> slot = slotRepository.findById(event.slotId());
+
+        if (slot.isPresent()) {
+            slot.get().release();
+            slotRepository.save(slot.get());
+        }
+
+        Optional<DeliveryRun> run = runRepository.findBySlotId(event.slotId());
+
+        if (run.isPresent()) {
+            run.get().removeStop(event.orderId());
+            runRepository.save(run.get());
+        }
+        log.info("Bestelling {} uit leverslot {} gehaald", event.orderId(), event.slotId());
     }
 
     private void checkChauffeur(String role) {
@@ -143,6 +185,14 @@ public class DeliveryService {
 
         return run;
     }
+
+    private void publish(String exchange, Object event) {
+
+        try {
+            rabbitTemplate.convertAndSend(exchange, "", event);
+        } catch (AmqpException e) {
+            log.warn("Broker onbereikbaar, event {} niet verstuurd", exchange);
+        }}
 
     private SlotResponse toResponse(DeliverySlot slot) {
 
