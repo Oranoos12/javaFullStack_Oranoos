@@ -32,6 +32,35 @@ Meer uitleg staat in `exam/docs/analyse.md`.
 
 Vereist: Java 25, Maven, Docker.
 
+### Alles in Docker
+
+`docker-compose.yml` staat in `exam/backend`, niet in de root van de repository. Start dus vanuit die map:
+
+```bash
+cd exam/backend
+mvn clean package -DskipTests
+docker compose up -d --build
+docker compose ps
+```
+
+Wacht ongeveer een minuut tot alles bij Eureka staat. Stoppen en de databases leegmaken:
+
+```bash
+docker compose down -v
+```
+
+| Wat | URL |
+|---|---|
+| Gateway (alle API's) | http://localhost:8080 |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| Eureka | http://localhost:8061 |
+| RabbitMQ-dashboard (guest/guest) | http://localhost:15672 |
+| Grafana | http://localhost:3000 |
+
+Poort 5672 en 15672 moeten vrij zijn, anders start de RabbitMQ-container niet.
+
+### Lokaal ontwikkelen zonder Docker voor de services
+
 1. Start de vier databases:
 
 ```bash
@@ -48,9 +77,9 @@ cd exam/backend
 mvn clean install -DskipTests
 ```
 
-3. Start een service vanuit IntelliJ of met `mvn spring-boot:run -pl recipe-service`.
+3. Start RabbitMQ, Loki en Grafana met `docker compose up -d rabbitmq loki grafana`.
 
-Vanaf week 14 komt hier `docker compose up -d`.
+4. Start de services in deze volgorde, vanuit IntelliJ of met `mvn spring-boot:run -pl <service>`: config-service, discovery-service, gateway-service, daarna recipe-, order-, inventory-, delivery- en notification-service.
 
 ## Vereenvoudigingen
 
