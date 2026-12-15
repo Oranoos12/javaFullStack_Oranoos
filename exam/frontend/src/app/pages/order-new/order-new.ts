@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { Slot } from '../../models/delivery';
 import { Recipe } from '../../models/recipe';
 import { OrderStore } from '../../stores/order.store';
 import { RecipeStore } from '../../stores/recipe.store';
@@ -27,6 +28,25 @@ export class OrderNew implements OnInit {
     return result;
   });
 
+  protected readonly selectedDay = signal('');
+  protected readonly chosenSlot = signal<Slot | null>(null);
+
+  protected readonly days = computed(() => {
+    const result: string[] = [];
+    for (const slot of this.orderStore.slots()) {
+      if (!result.includes(slot.date)) {
+        result.push(slot.date);
+      }
+    }
+    return result;
+  });
+
+  protected readonly activeDay = computed(() => this.selectedDay() || this.days()[0]);
+
+  protected readonly slotsOfDay = computed(() =>
+    this.orderStore.slots().filter((slot) => slot.date === this.activeDay())
+  );
+
   protected readonly form = this.fb.nonNullable.group({
     persons: [2, [Validators.required, Validators.min(1), Validators.max(8)]],
     slotId: [0, [Validators.required, Validators.min(1)]],
@@ -42,6 +62,16 @@ export class OrderNew implements OnInit {
     if (this.recipeStore.recipes().length === 0) {
       this.recipeStore.loadWeek(environment.currentWeek);
     }
+  }
+
+  protected dayLabel(date: string): string {
+    return new Date(date).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
+  protected chooseSlot(slot: Slot): void {
+    this.chosenSlot.set(slot);
+    this.form.controls.slotId.setValue(slot.id);
+    this.form.controls.slotId.markAsTouched();
   }
 
   protected removeFromBox(recipeId: number): void {
