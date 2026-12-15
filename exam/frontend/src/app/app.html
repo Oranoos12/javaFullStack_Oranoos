@@ -3,9 +3,18 @@
     <div class="header-left">
       <a routerLink="/" class="logo">Maaltijdboxen</a>
       <nav aria-label="Hoofdmenu" class="nav">
-        <a routerLink="/weekmenu" routerLinkActive="active">Weekmenu</a>
-        <a routerLink="/bestellen" routerLinkActive="active">Bestellen</a>
-        <a routerLink="/bestellingen" routerLinkActive="active">Mijn bestellingen</a>
+        @if (user.role === 'KLANT') {
+          <a routerLink="/weekmenu" routerLinkActive="active">Weekmenu</a>
+          <a routerLink="/bestellen" routerLinkActive="active">Bestellen</a>
+          <a routerLink="/bestellingen" routerLinkActive="active">Mijn bestellingen</a>
+        }
+        @if (user.role === 'MEDEWERKER') {
+          <a routerLink="/recepten" routerLinkActive="active">Recepten</a>
+          <a routerLink="/voorraad" routerLinkActive="active">Voorraad</a>
+        }
+        @if (user.role === 'CHAUFFEUR') {
+          <a routerLink="/mijn-rit" routerLinkActive="active">Mijn rit</a>
+        }
       </nav>
     </div>
     <div class="header-right">
