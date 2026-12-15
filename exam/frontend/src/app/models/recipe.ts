@@ -17,3 +17,21 @@ export interface Recipe {
   allergens: Allergen[];
   ingredients: RecipeIngredient[];
 }
+
+export const ALLERGENS: Allergen[] = ['GLUTEN', 'LACTOSE', 'NOTEN', 'VIS', 'EI', 'SOJA'];
+
+export interface RecipeRequest {
+  name: string;
+  description: string;
+  prepTimeMinutes: number;
+  persons: number;
+  week: string;
+  allergens: Allergen[];
+  ingredients: { ingredientId: number; quantityPerPerson: number }[];
+}
+
+export interface Ingredient {
+  id: number;
+  name: string;
+  unit: string;
+}
