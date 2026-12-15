@@ -11,7 +11,7 @@ paths:
     get:
       tags:
         - recipe-controller
-      operationId: findById
+      operationId: recipeFindById
       parameters:
         - name: id
           in: path
@@ -83,7 +83,7 @@ paths:
     get:
       tags:
         - recipe-controller
-      operationId: findAll
+      operationId: recipeFindAll
       parameters:
         - name: week
           in: query
@@ -365,7 +365,7 @@ paths:
     get:
       tags:
         - order-controller
-      operationId: findById
+      operationId: orderFindById
       parameters:
         - name: X-User-Role
           in: header
@@ -490,7 +490,7 @@ paths:
     get:
       tags:
         - inventory-controller
-      operationId: findAll
+      operationId: inventoryFindAll
       parameters:
         - name: X-User-Role
           in: header

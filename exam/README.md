@@ -60,6 +60,8 @@ docker compose down -v
 
 Poort 5672 en 15672 moeten vrij zijn, anders start de RabbitMQ-container niet.
 
+Het bevroren API-contract voor de frontend staat in `exam/openapi.yaml`.
+
 ### Lokaal ontwikkelen zonder Docker voor de services
 
 1. Start de vier databases:
