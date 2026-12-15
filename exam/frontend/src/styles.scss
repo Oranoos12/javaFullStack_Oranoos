@@ -210,3 +210,77 @@ th {
   font-size: 12px;
   color: $muted;
 }
+
+.roles {
+  flex-direction: row;
+  border: none;
+  padding: 0;
+
+  legend {
+    font-size: 12px;
+    font-weight: 500;
+    color: $muted;
+    margin-bottom: 6px;
+  }
+}
+
+.role-tile,
+.slot {
+  flex: 1;
+  border: 1px solid #cccccc;
+  border-radius: $radius;
+  background: $white;
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+
+  &.active {
+    border: 2px solid $text;
+    padding: 11px;
+    font-weight: 600;
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: inherit;
+  text-align: left;
+
+  &:disabled {
+    background: #fafafa;
+    color: #b3b3b3;
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+}
+
+.stop-number {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: $border;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  margin-right: 8px;
+
+  &.done {
+    background: $text;
+    color: $white;
+  }
+}
