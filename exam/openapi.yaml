@@ -1,0 +1,1112 @@
+openapi: "3.1.0"
+info:
+  title: Maaltijdboxen API
+  version: "1.0.0"
+  description: Bevroren contract voor de Angular-frontend. Alle paden via de API-gateway. Rol en gebruiker gaan mee in de headers X-User-Role en X-User-Id.
+servers:
+  - url: "http://localhost:8080"
+    description: API-gateway
+paths:
+  /api/recipes/{id}:
+    get:
+      tags:
+        - recipe-controller
+      operationId: findById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/RecipeResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags:
+        - recipe-controller
+      operationId: update
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/RecipeResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/recipes:
+    get:
+      tags:
+        - recipe-controller
+      operationId: findAll
+      parameters:
+        - name: week
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecipeResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - recipe-controller
+      operationId: create
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/RecipeResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/ingredients:
+    get:
+      tags:
+        - ingredient-controller
+      operationId: findAll_1
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IngredientResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - ingredient-controller
+      operationId: create_1
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngredientRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/IngredientResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/orders:
+    get:
+      tags:
+        - order-controller
+      operationId: findMyOrders
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-User-Id
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - order-controller
+      operationId: placeOrder
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-User-Id
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/orders/{id}/cancel:
+    post:
+      tags:
+        - order-controller
+      operationId: cancel
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-User-Id
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/orders/{id}:
+    get:
+      tags:
+        - order-controller
+      operationId: findById
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-User-Id
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/inventory/{ingredientId}/replenish:
+    post:
+      tags:
+        - inventory-controller
+      operationId: replenish
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: ingredientId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplenishRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/StockItemResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/inventory/availability:
+    post:
+      tags:
+        - inventory-controller
+      operationId: checkAvailability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvailabilityRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/AvailabilityResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/inventory:
+    get:
+      tags:
+        - inventory-controller
+      operationId: findAll
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockItemResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/inventory/low-stock:
+    get:
+      tags:
+        - inventory-controller
+      operationId: findLowStock
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockItemResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/delivery/slots:
+    get:
+      tags:
+        - delivery-controller
+      operationId: findSlots
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlotResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - delivery-controller
+      operationId: createSlot
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SlotRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/SlotResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/delivery/runs/{id}/stops/{orderId}/delivered:
+    post:
+      tags:
+        - delivery-controller
+      operationId: markDelivered
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-User-Id
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/delivery/runs/{id}/start:
+    post:
+      tags:
+        - delivery-controller
+      operationId: startRun
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-User-Id
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/delivery/slots/{id}/availability:
+    get:
+      tags:
+        - delivery-controller
+      operationId: checkSlot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/SlotAvailabilityResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/delivery/runs/mine:
+    get:
+      tags:
+        - delivery-controller
+      operationId: findMyRuns
+      parameters:
+        - name: X-User-Role
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-User-Id
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RunResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    RecipeIngredientRequest:
+      type: object
+      properties:
+        ingredientId:
+          type: integer
+          format: int64
+        quantityPerPerson:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+      required:
+        - ingredientId
+    RecipeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        prepTimeMinutes:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+        persons:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+        week:
+          type: string
+          minLength: 1
+        allergens:
+          type: array
+          items:
+            type: string
+            enum:
+              - GLUTEN
+              - LACTOSE
+              - NOTEN
+              - VIS
+              - EI
+              - SOJA
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeIngredientRequest"
+          minItems: 1
+      required:
+        - ingredients
+        - name
+        - week
+    RecipeIngredientResponse:
+      type: object
+      properties:
+        ingredientId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        unit:
+          type: string
+        quantityPerPerson:
+          type: number
+          format: double
+    RecipeResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        prepTimeMinutes:
+          type: integer
+          format: int32
+        persons:
+          type: integer
+          format: int32
+        week:
+          type: string
+        allergens:
+          type: array
+          items:
+            type: string
+            enum:
+              - GLUTEN
+              - LACTOSE
+              - NOTEN
+              - VIS
+              - EI
+              - SOJA
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeIngredientResponse"
+    IngredientRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        unit:
+          type: string
+          minLength: 1
+      required:
+        - name
+        - unit
+    IngredientResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        unit:
+          type: string
+    AddressDto:
+      type: object
+      properties:
+        street:
+          type: string
+          minLength: 1
+        number:
+          type: string
+          minLength: 1
+        postalCode:
+          type: string
+          minLength: 1
+        city:
+          type: string
+          minLength: 1
+      required:
+        - city
+        - number
+        - postalCode
+        - street
+    OrderRequest:
+      type: object
+      properties:
+        persons:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+        slotId:
+          type: integer
+          format: int64
+        address:
+          $ref: "#/components/schemas/AddressDto"
+        recipeIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          minItems: 1
+      required:
+        - address
+        - recipeIds
+        - slotId
+    OrderLineResponse:
+      type: object
+      properties:
+        recipeId:
+          type: integer
+          format: int64
+        recipeName:
+          type: string
+    OrderResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        customerId:
+          type: string
+        persons:
+          type: integer
+          format: int32
+        slotId:
+          type: integer
+          format: int64
+        address:
+          $ref: "#/components/schemas/AddressDto"
+        status:
+          type: string
+          enum:
+            - PLACED
+            - CONFIRMED
+            - IN_DELIVERY
+            - DELIVERED
+            - CANCELLED
+        createdAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLineResponse"
+    ReplenishRequest:
+      type: object
+      properties:
+        quantity:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+    StockItemResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        ingredientId:
+          type: integer
+          format: int64
+        ingredientName:
+          type: string
+        unit:
+          type: string
+        quantityAvailable:
+          type: number
+          format: double
+        minimumLevel:
+          type: number
+          format: double
+        low:
+          type: boolean
+    AvailabilityRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+    OrderItem:
+      type: object
+      properties:
+        ingredientId:
+          type: integer
+          format: int64
+        quantity:
+          type: number
+          format: double
+    AvailabilityResponse:
+      type: object
+      properties:
+        available:
+          type: boolean
+        message:
+          type: string
+    SlotRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          format: time-local
+        endTime:
+          type: string
+          format: time-local
+        capacity:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+      required:
+        - date
+        - endTime
+        - startTime
+    SlotResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          format: time-local
+        endTime:
+          type: string
+          format: time-local
+        capacity:
+          type: integer
+          format: int32
+        booked:
+          type: integer
+          format: int32
+        freePlaces:
+          type: integer
+          format: int32
+    RunResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        slotId:
+          type: integer
+          format: int64
+        driverId:
+          type: string
+        status:
+          type: string
+          enum:
+            - PLANNED
+            - IN_PROGRESS
+            - DONE
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/RunStopResponse"
+    RunStopResponse:
+      type: object
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        address:
+          type: string
+        delivered:
+          type: boolean
+    SlotAvailabilityResponse:
+      type: object
+      properties:
+        slotId:
+          type: integer
+          format: int64
+        available:
+          type: boolean

@@ -34,11 +34,12 @@ Vereist: Java 25, Maven, Docker.
 
 ### Alles in Docker
 
-`docker-compose.yml` staat in `exam/backend`, niet in de root van de repository. Start dus vanuit die map:
+`docker-compose.yml` staat in `exam`, naast deze README. Bouw eerst de jars in `exam/backend` en start daarna vanuit `exam`:
 
 ```bash
 cd exam/backend
 mvn clean package -DskipTests
+cd ..
 docker compose up -d --build
 docker compose ps
 ```
@@ -77,7 +78,7 @@ cd exam/backend
 mvn clean install -DskipTests
 ```
 
-3. Start RabbitMQ, Loki en Grafana met `docker compose up -d rabbitmq loki grafana`.
+3. Start RabbitMQ, Loki en Grafana vanuit `exam` met `docker compose up -d rabbitmq loki grafana`.
 
 4. Start de services in deze volgorde, vanuit IntelliJ of met `mvn spring-boot:run -pl <service>`: config-service, discovery-service, gateway-service, daarna recipe-, order-, inventory-, delivery- en notification-service.
 

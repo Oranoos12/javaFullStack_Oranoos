@@ -72,12 +72,12 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
     volumes:
-      - ./grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./backend/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
     depends_on:
       - loki
 
   config-service:
-    build: ./config-service
+    build: ./backend/config-service
     ports:
       - "8088:8088"
     healthcheck:
@@ -86,7 +86,7 @@ services:
       retries: 30
 
   discovery-service:
-    build: ./discovery-service
+    build: ./backend/discovery-service
     ports:
       - "8061:8061"
     environment:
@@ -96,7 +96,7 @@ services:
         condition: service_healthy
 
   gateway-service:
-    build: ./gateway-service
+    build: ./backend/gateway-service
     ports:
       - "8080:8080"
     environment:
@@ -110,7 +110,7 @@ services:
         condition: service_started
 
   recipe-service:
-    build: ./recipe-service
+    build: ./backend/recipe-service
     environment:
       CONFIG_SERVER_URL: http://config-service:8088/
       EUREKA_URL: http://discovery-service:8061/eureka/
@@ -126,7 +126,7 @@ services:
         condition: service_healthy
 
   order-service:
-    build: ./order-service
+    build: ./backend/order-service
     environment:
       CONFIG_SERVER_URL: http://config-service:8088/
       EUREKA_URL: http://discovery-service:8061/eureka/
@@ -142,7 +142,7 @@ services:
         condition: service_healthy
 
   inventory-service:
-    build: ./inventory-service
+    build: ./backend/inventory-service
     environment:
       CONFIG_SERVER_URL: http://config-service:8088/
       EUREKA_URL: http://discovery-service:8061/eureka/
@@ -158,7 +158,7 @@ services:
         condition: service_healthy
 
   delivery-service:
-    build: ./delivery-service
+    build: ./backend/delivery-service
     environment:
       CONFIG_SERVER_URL: http://config-service:8088/
       EUREKA_URL: http://discovery-service:8061/eureka/
@@ -174,7 +174,7 @@ services:
         condition: service_healthy
 
   notification-service:
-    build: ./notification-service
+    build: ./backend/notification-service
     environment:
       CONFIG_SERVER_URL: http://config-service:8088/
       EUREKA_URL: http://discovery-service:8061/eureka/
