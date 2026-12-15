@@ -52,23 +52,35 @@
 
     <section class="panel">
       <h2>3. Leverslot</h2>
-      <div class="field">
-        <label for="slot">Kies een leverslot</label>
-        <select id="slot" formControlName="slotId">
-          <option [ngValue]="0" disabled>-- kies --</option>
-          @for (slot of orderStore.slots(); track slot.id) {
-            <option [ngValue]="slot.id" [disabled]="slot.freePlaces === 0">
-              {{ slot.date }} {{ slot.startTime.slice(0, 5) }}–{{ slot.endTime.slice(0, 5) }} ({{ slot.freePlaces === 0 ? 'volzet' : slot.freePlaces + ' vrij' }})
-            </option>
-          }
-        </select>
+      <div class="tabs" role="group" aria-label="Kies een dag">
+        @for (day of days(); track day) {
+          <button type="button" class="btn" [class.primary]="day === activeDay()" (click)="selectedDay.set(day)">
+            {{ dayLabel(day) }}
+          </button>
+        }
       </div>
+      <div class="slots" role="group" aria-label="Kies een leverslot">
+        @for (slot of slotsOfDay(); track slot.id) {
+          <button type="button" class="slot" [class.active]="chosenSlot()?.id === slot.id" [disabled]="slot.freePlaces === 0" (click)="chooseSlot(slot)">
+            <strong>{{ slot.startTime.slice(0, 5) }} – {{ slot.endTime.slice(0, 5) }}</strong>
+            <span class="muted">{{ slot.freePlaces === 0 ? 'Volzet' : slot.freePlaces + ' plaatsen vrij' }}</span>
+          </button>
+        } @empty {
+          <p role="status">Er zijn geen leverslots.</p>
+        }
+      </div>
+      @if (form.controls.slotId.touched && form.controls.slotId.invalid) {
+        <small role="alert">Kies een leverslot.</small>
+      }
     </section>
   </div>
 
   <aside class="panel" style="width: 280px">
     <h2>Overzicht</h2>
     <p>{{ orderStore.boxSize() }} recept(en) voor {{ form.controls.persons.value }} personen.</p>
+    @if (chosenSlot(); as slot) {
+      <p>Leverslot: {{ dayLabel(slot.date) }} · {{ slot.startTime.slice(0, 5) }} – {{ slot.endTime.slice(0, 5) }}</p>
+    }
     <button type="submit" class="btn primary" [disabled]="orderStore.loading() || orderStore.boxSize() === 0">
       Bestelling plaatsen
     </button>

@@ -1,0 +1,111 @@
+<a routerLink="/" class="back">← Terug naar start</a>
+<div class="row" style="justify-content: space-between">
+  <h1>Recepten</h1>
+  <button type="button" class="btn primary" (click)="newRecipe()">+ Nieuw recept</button>
+</div>
+
+@if (store.error()) {
+  <p class="alert" role="alert">{{ store.error() }}</p>
+}
+
+<div class="row">
+  <div style="flex: 1">
+    <table>
+      <thead>
+        <tr><th>Naam</th><th>Week</th><th>Bereiding</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (recipe of store.recipes(); track recipe.id) {
+          <tr>
+            <td>{{ recipe.name }}</td>
+            <td>{{ recipe.week }}</td>
+            <td>{{ recipe.prepTimeMinutes }} min</td>
+            <td><button type="button" class="btn small" (click)="edit(recipe)">Bewerken</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" role="status">Nog geen recepten.</td></tr>
+        }
+      </tbody>
+    </table>
+
+    <section class="panel" style="margin-top: 16px">
+      <h2>Nieuw ingrediënt</h2>
+      <form [formGroup]="ingredientForm" (ngSubmit)="createIngredient()" class="row">
+        <div class="field">
+          <label for="ingredient-name">Naam</label>
+          <input id="ingredient-name" formControlName="name" />
+        </div>
+        <div class="field">
+          <label for="ingredient-unit">Eenheid</label>
+          <input id="ingredient-unit" formControlName="unit" style="width: 80px" />
+        </div>
+        <button type="submit" class="btn" style="margin-top: 18px">Toevoegen</button>
+      </form>
+    </section>
+  </div>
+
+  <form class="panel" style="width: 460px" [formGroup]="form" (ngSubmit)="save()">
+    <h2>{{ editingId() === null ? 'Nieuw recept' : 'Recept bewerken' }}</h2>
+    @if (savedMessage()) {
+      <p role="status">{{ savedMessage() }}</p>
+    }
+
+    <div class="field">
+      <label for="name">Naam</label>
+      <input id="name" formControlName="name" />
+      @if (form.controls.name.invalid && form.controls.name.touched) {
+        <small role="alert">Naam is verplicht.</small>
+      }
+    </div>
+    <div class="field">
+      <label for="description">Beschrijving</label>
+      <textarea id="description" formControlName="description"></textarea>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="prepTime">Bereidingstijd (min)</label>
+        <input id="prepTime" type="number" formControlName="prepTimeMinutes" style="width: 110px" />
+      </div>
+      <div class="field">
+        <label for="recipePersons">Personen</label>
+        <input id="recipePersons" type="number" formControlName="persons" style="width: 80px" />
+      </div>
+      <div class="field">
+        <label for="week">Week</label>
+        <input id="week" formControlName="week" style="width: 110px" />
+      </div>
+    </div>
+
+    <fieldset class="field">
+      <legend class="muted">Allergenen</legend>
+      @for (allergen of allergens; track allergen) {
+        <label>
+          <input type="checkbox" [checked]="hasAllergen(allergen)" (change)="toggleAllergen(allergen)" [attr.aria-label]="allergen" />
+          {{ allergen }}
+        </label>
+      }
+    </fieldset>
+
+    <fieldset class="field" formArrayName="ingredients">
+      <legend class="muted">Ingrediënten (hoeveelheid per persoon)</legend>
+      @for (line of lines.controls; track line; let i = $index) {
+        <div class="row" [formGroupName]="i">
+          <select formControlName="ingredientId" [attr.aria-label]="'Ingrediënt ' + (i + 1)">
+            <option [ngValue]="0" disabled>-- kies --</option>
+            @for (ingredient of store.ingredients(); track ingredient.id) {
+              <option [ngValue]="ingredient.id">{{ ingredient.name }} ({{ ingredient.unit }})</option>
+            }
+          </select>
+          <input type="number" formControlName="quantityPerPerson" style="width: 90px" [attr.aria-label]="'Hoeveelheid ' + (i + 1)" />
+          <button type="button" class="btn small" (click)="removeIngredientLine(i)">✕</button>
+        </div>
+      }
+      <button type="button" class="btn small" (click)="addIngredientLine()">+ Ingrediënt</button>
+    </fieldset>
+
+    <div class="row">
+      <button type="button" class="btn" (click)="newRecipe()">Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
+</div>

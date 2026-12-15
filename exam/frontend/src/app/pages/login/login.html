@@ -1,6 +1,6 @@
 <section class="panel" style="max-width: 420px; margin: 60px auto">
   <h1>Maaltijdboxen</h1>
-  <p class="muted">Log in als klant met je gebruikersnaam.</p>
+  <p class="muted">Log in om verder te gaan.</p>
 
   <form [formGroup]="form" (ngSubmit)="onSubmit()">
     <div class="field">
@@ -11,6 +11,17 @@
       }
     </div>
 
+    <fieldset class="field roles">
+      <legend>Kies je rol</legend>
+      @for (role of roles; track role) {
+        <label class="role-tile" [class.active]="form.controls.role.value === role">
+          <input type="radio" formControlName="role" [value]="role" />
+          {{ role }}
+        </label>
+      }
+    </fieldset>
+
     <button type="submit" class="btn primary">Inloggen</button>
   </form>
+  <p class="muted">Geen echte login: de rol en gebruiker worden meegestuurd als header (X-User-Role, X-User-Id).</p>
 </section>

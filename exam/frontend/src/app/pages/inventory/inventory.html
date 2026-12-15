@@ -1,0 +1,68 @@
+<a routerLink="/" class="back">← Terug naar start</a>
+<h1>Voorraad</h1>
+
+@if (store.error()) {
+  <p class="alert" role="alert">{{ store.error() }}</p>
+}
+@if (store.lowItems().length > 0) {
+  <div class="alert" role="status">
+    <strong>{{ store.lowItems().length }} ingrediënt(en) raken op</strong>
+    <p class="muted">{{ lowNames() }} zitten onder het minimum. Vul ze aan voor de volgende bestellingen.</p>
+  </div>
+}
+
+<div class="row">
+  <div style="flex: 1">
+    <table>
+      <thead>
+        <tr>
+          <th>Ingrediënt</th>
+          <th>Eenheid</th>
+          <th>In stock</th>
+          <th>Minimum</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of store.items(); track item.id) {
+          <tr>
+            <td><strong>{{ item.ingredientName }}</strong></td>
+            <td>{{ item.unit }}</td>
+            <td>{{ item.quantityAvailable }}</td>
+            <td>{{ item.minimumLevel }}</td>
+            <td><span class="badge" [class.status-IN_DELIVERY]="item.low">{{ item.low ? 'Raakt op' : 'OK' }}</span></td>
+            <td>
+              <button type="button" class="btn small" (click)="select(item)" [attr.aria-label]="'Vul ' + item.ingredientName + ' aan'">
+                Aanvullen
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" role="status">Nog geen voorraad. Maak eerst ingrediënten aan bij Recepten.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <aside class="panel" style="width: 300px">
+    <h2>Voorraad aanvullen</h2>
+    @if (selected(); as item) {
+      <p>Ingrediënt: <strong>{{ item.ingredientName }}</strong></p>
+      <p>Huidige stock: {{ item.quantityAvailable }} {{ item.unit }}</p>
+      <div class="field">
+        <label for="quantity">Hoeveelheid toevoegen ({{ item.unit }})</label>
+        <input id="quantity" #amount type="number" min="1" [value]="quantity()" (input)="setQuantity(amount.value)" />
+      </div>
+      <p>Nieuwe stock: <strong>{{ item.quantityAvailable + quantity() }} {{ item.unit }}</strong></p>
+      <div class="row">
+        <button type="button" class="btn" (click)="cancel()">Annuleren</button>
+        <button type="button" class="btn primary" (click)="save()" [disabled]="quantity() <= 0">Opslaan</button>
+      </div>
+    } @else {
+      <p class="muted">Kies "Aanvullen" bij een ingrediënt.</p>
+    }
+  </aside>
+</div>

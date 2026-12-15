@@ -1,0 +1,46 @@
+<div style="max-width: 420px; margin: 0 auto">
+  <a routerLink="/" class="back">← Terug naar start</a>
+  <h1>Mijn rit</h1>
+
+  @if (store.error()) {
+    <p class="alert" role="alert">{{ store.error() }}</p>
+  }
+
+  @for (run of store.runs(); track run.id) {
+    <section [attr.aria-label]="'Rit ' + run.id">
+      <p class="muted">{{ slotLabel(run) }}</p>
+      <div class="panel">
+        <p>
+          <span class="badge" [class.status-IN_DELIVERY]="run.status === 'IN_PROGRESS'">{{ run.status }}</span>
+          {{ deliveredCount(run) }} van {{ run.stops.length }} geleverd
+        </p>
+        @if (run.status === 'PLANNED') {
+          <button type="button" class="btn primary" style="width: 100%" (click)="start(run.id)">Rit starten</button>
+          <p class="muted">"Rit starten" zet alle bestellingen van deze rit op IN_DELIVERY.</p>
+        }
+      </div>
+
+      @for (stop of run.stops; track stop.orderId; let i = $index) {
+        <div class="panel">
+          <p>
+            <span class="stop-number" [class.done]="stop.delivered">{{ i + 1 }}</span>
+            <strong>Bestelling #{{ stop.orderId }}</strong>
+          </p>
+          <p>{{ stop.address }}</p>
+          @if (stop.delivered) {
+            <span class="badge status-DELIVERED">Geleverd ✓</span>
+          } @else {
+            <button type="button" class="btn" style="width: 100%" [class.primary]="run.status === 'IN_PROGRESS'"
+                    [disabled]="run.status !== 'IN_PROGRESS'" (click)="deliver(run.id, stop.orderId)">
+              Markeer als geleverd
+            </button>
+          }
+        </div>
+      }
+    </section>
+  } @empty {
+    @if (!store.loading()) {
+      <p role="status">Je hebt nog geen ritten. Een rit ontstaat zodra een klant bestelt.</p>
+    }
+  }
+</div>

@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Role } from '../../models/user';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -13,8 +14,11 @@ export class Login {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
 
+  protected readonly roles: Role[] = ['KLANT', 'MEDEWERKER', 'CHAUFFEUR'];
+
   protected readonly form = this.fb.nonNullable.group({
-    username: ['', [Validators.required, Validators.minLength(2)]]
+    username: ['', [Validators.required, Validators.minLength(2)]],
+    role: ['KLANT' as Role, Validators.required]
   });
 
   protected onSubmit(): void {
@@ -22,7 +26,8 @@ export class Login {
       this.form.markAllAsTouched();
       return;
     }
-    this.auth.login(this.form.getRawValue().username, 'KLANT');
+    const value = this.form.getRawValue();
+    this.auth.login(value.username, value.role);
     this.router.navigateByUrl('/');
   }
 }
