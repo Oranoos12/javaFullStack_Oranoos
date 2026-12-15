@@ -8,6 +8,10 @@ services:
       MYSQL_DATABASE: department
     ports:
       - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-proot"]
+      interval: 5s
+      retries: 20
 
   organization-db:
     image: mysql:8
@@ -17,6 +21,10 @@ services:
       MYSQL_DATABASE: organization
     ports:
       - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-proot"]
+      interval: 5s
+      retries: 20
 
   employee-db:
     image: mysql:8
@@ -26,6 +34,10 @@ services:
       MYSQL_DATABASE: employee
     ports:
       - "3308:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-proot"]
+      interval: 5s
+      retries: 20
 
   notification-db:
     image: mysql:8
@@ -35,6 +47,10 @@ services:
       MYSQL_DATABASE: notification
     ports:
       - "3309:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-proot"]
+      interval: 5s
+      retries: 20
 
   loki:
     image: grafana/loki:3.7.7
@@ -61,3 +77,125 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+
+  config-service:
+    build: ./Config-Service
+    container_name: config-service
+    ports:
+      - "8088:8088"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://config-service:8088/application/default"]
+      interval: 5s
+      retries: 30
+
+  discovery-service:
+    build: ./Discovery-Services
+    container_name: discovery-service
+    ports:
+      - "8061:8061"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+    depends_on:
+      config-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://discovery-service:8061/eureka/apps"]
+      interval: 5s
+      retries: 30
+
+  gateway-service:
+    build: ./Gateway-Service
+    container_name: gateway-service
+    ports:
+      - "8080:8080"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+
+  employee-service:
+    build: ./Employee-Service
+    container_name: employee-service
+    ports:
+      - "8081:8081"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      DB_URL: jdbc:mysql://employee-db:3306/employee
+      RABBIT_HOST: rabbitmq
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      employee-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  department-service:
+    build: ./Department_Service
+    container_name: department-service
+    ports:
+      - "8082:8082"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      DB_URL: jdbc:mysql://department-db:3306/department
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      department-db:
+        condition: service_healthy
+
+  organization-service:
+    build: ./Organization-Service
+    container_name: organization-service
+    ports:
+      - "8083:8083"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      DB_URL: jdbc:mysql://organization-db:3306/organization
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      organization-db:
+        condition: service_healthy
+
+  notification-service:
+    build: ./Notification_Service
+    container_name: notification-service
+    ports:
+      - "8084:8084"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8088/
+      EUREKA_URL: http://discovery-service:8061/eureka/
+      DB_URL: jdbc:mysql://notification-db:3306/notification
+      RABBIT_HOST: rabbitmq
+      LOKI_URL: http://loki:3100
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      notification-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
