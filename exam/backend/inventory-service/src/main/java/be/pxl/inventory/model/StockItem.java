@@ -34,6 +34,9 @@ public class StockItem {
     }
 
     public void reserve(double quantity) {
+        if (!canReserve(quantity)) {
+            throw new IllegalStateException("Voorraad van " + ingredientName + " mag niet negatief worden.");
+        }
         quantityAvailable = quantityAvailable - quantity;
     }
 

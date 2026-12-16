@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StockItemTest {
@@ -37,6 +38,15 @@ class StockItemTest {
         item.reserve(300);
 
         assertEquals(700, item.getQuantityAvailable());
+    }
+
+    @Test
+    void reserve_moreThanAvailable_throwsAndKeepsQuantity() {
+        StockItem item = createItem(100, 50);
+
+        assertThrows(IllegalStateException.class, () -> item.reserve(150));
+
+        assertEquals(100, item.getQuantityAvailable());
     }
 
     @Test
