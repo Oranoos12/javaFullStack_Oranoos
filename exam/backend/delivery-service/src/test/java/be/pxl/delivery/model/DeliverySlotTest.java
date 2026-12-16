@@ -35,7 +35,7 @@ class DeliverySlotTest {
     }
 
     @Test
-    void book_fullSlot_hasNoRoomAndStaysAtCapacity() {
+    void book_fullSlot_hasNoRoomAndCountsOverCapacity() {
         DeliverySlot slot = createSlot(2);
         slot.book();
         slot.book();
@@ -43,7 +43,7 @@ class DeliverySlotTest {
         slot.book();
 
         assertFalse(slot.hasRoom());
-        assertEquals(2, slot.getBooked());
+        assertEquals(3, slot.getBooked());
         assertEquals(0, slot.freePlaces());
     }
 

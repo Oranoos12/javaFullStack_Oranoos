@@ -13,9 +13,11 @@ import be.pxl.delivery.dto.response.SlotAvailabilityResponse;
 import be.pxl.delivery.dto.response.SlotResponse;
 import be.pxl.delivery.exception.ForbiddenException;
 import be.pxl.delivery.exception.RunNotFoundException;
+import be.pxl.delivery.exception.SlotNotFoundException;
 import be.pxl.delivery.exception.StopNotFoundException;
 import be.pxl.delivery.model.DeliveryRun;
 import be.pxl.delivery.model.DeliverySlot;
+import be.pxl.delivery.model.RunStatus;
 import be.pxl.delivery.model.RunStop;
 import be.pxl.delivery.repository.DeliveryRunRepository;
 import be.pxl.delivery.repository.DeliverySlotRepository;
@@ -77,11 +79,14 @@ public class DeliveryService {
     }
 
     public SlotAvailabilityResponse checkSlot(Long slotId) {
-        Optional<DeliverySlot> slot = slotRepository.findById(slotId);
-        if (slot.isEmpty()) {
-            return new SlotAvailabilityResponse(slotId, false);
-        }
-        return new SlotAvailabilityResponse(slotId, slot.get().hasRoom());
+        DeliverySlot slot = slotRepository.findById(slotId)
+                .orElseThrow(() -> new SlotNotFoundException(slotId));
+        return new SlotAvailabilityResponse(slotId, slot.hasRoom() && !runStarted(slotId));
+    }
+
+    private boolean runStarted(Long slotId) {
+        Optional<DeliveryRun> run = runRepository.findBySlotId(slotId);
+        return run.isPresent() && run.get().getStatus() != RunStatus.PLANNED;
     }
 
     public List<RunResponse> findMyRuns(String role, String driverId) {
@@ -100,6 +105,9 @@ public class DeliveryService {
         checkChauffeur(role);
 
         DeliveryRun run = getOwnRun(driverId, runId);
+        if (run.getStatus() != RunStatus.PLANNED) {
+            return toResponse(run);
+        }
         run.start();
         DeliveryRun saved = runRepository.save(run);
 
@@ -117,8 +125,12 @@ public class DeliveryService {
         checkChauffeur(role);
         DeliveryRun run = getOwnRun(driverId, runId);
 
-        if (run.findStop(orderId) == null) {
+        RunStop stop = run.findStop(orderId);
+        if (stop == null) {
             throw new StopNotFoundException(runId, orderId);
+        }
+        if (stop.isDelivered()) {
+            return toResponse(run);
         }
 
         run.markDelivered(orderId);
@@ -134,6 +146,9 @@ public class DeliveryService {
         Optional<DeliverySlot> slot = slotRepository.findById(event.slotId());
 
         if (slot.isPresent()) {
+            if (!slot.get().hasRoom()) {
+                log.warn("Leverslot {} is vol, bestelling {} wordt toch ingepland", event.slotId(), event.orderId());
+            }
             slot.get().book();
             slotRepository.save(slot.get());
         }
@@ -203,7 +218,7 @@ public class DeliveryService {
                 slot.getEndTime(),
                 slot.getCapacity(),
                 slot.getBooked(),
-                slot.freePlaces()
+                runStarted(slot.getId()) ? 0 : slot.freePlaces()
         );
     }
 

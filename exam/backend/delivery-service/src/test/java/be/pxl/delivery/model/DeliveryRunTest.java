@@ -1,5 +1,6 @@
 package be.pxl.delivery.model;
 
+import be.pxl.delivery.exception.RunNotStartedException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -7,6 +8,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DeliveryRunTest {
@@ -113,6 +115,7 @@ class DeliveryRunTest {
     @Test
     void markDelivered_unknownOrder_deliversNothing() {
         DeliveryRun run = createRunWithStops();
+        run.start();
 
         run.markDelivered(99L);
 
@@ -120,8 +123,18 @@ class DeliveryRunTest {
     }
 
     @Test
+    void markDelivered_runNotStarted_throwsAndDeliversNothing() {
+        DeliveryRun run = createRunWithStops();
+
+        assertThrows(RunNotStartedException.class, () -> run.markDelivered(1L));
+
+        assertEquals(List.of(1L, 2L), run.openOrderIds());
+    }
+
+    @Test
     void openOrderIds_returnsOnlyUndeliveredOrders() {
         DeliveryRun run = createRunWithStops();
+        run.start();
         run.markDelivered(1L);
 
         assertEquals(List.of(2L), run.openOrderIds());

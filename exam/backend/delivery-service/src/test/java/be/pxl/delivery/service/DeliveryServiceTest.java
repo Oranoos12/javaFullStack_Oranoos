@@ -10,6 +10,8 @@ import be.pxl.delivery.dto.response.SlotAvailabilityResponse;
 import be.pxl.delivery.dto.response.SlotResponse;
 import be.pxl.delivery.exception.ForbiddenException;
 import be.pxl.delivery.exception.RunNotFoundException;
+import be.pxl.delivery.exception.RunNotStartedException;
+import be.pxl.delivery.exception.SlotNotFoundException;
 import be.pxl.delivery.exception.StopNotFoundException;
 import be.pxl.delivery.model.DeliveryRun;
 import be.pxl.delivery.model.DeliverySlot;
@@ -63,6 +65,12 @@ class DeliveryServiceTest {
         slot.setId(id);
         slot.setBooked(booked);
         return slot;
+    }
+
+    private DeliveryRun startedRun() {
+        DeliveryRun run = createRun(3L, "chauffeur");
+        run.start();
+        return run;
     }
 
     private DeliveryRun createRun(Long id, String driverId) {
@@ -136,10 +144,20 @@ class DeliveryServiceTest {
     }
 
     @Test
-    void checkSlot_unknownSlot_isNotAvailable() {
+    void checkSlot_unknownSlot_throwsSlotNotFound() {
         when(slotRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertFalse(deliveryService.checkSlot(99L).available());
+        assertThrows(SlotNotFoundException.class, () -> deliveryService.checkSlot(99L));
+    }
+
+    @Test
+    void checkSlot_runAlreadyStarted_isNotAvailable() {
+        DeliveryRun run = createRun(3L, "chauffeur");
+        run.start();
+        when(slotRepository.findById(7L)).thenReturn(Optional.of(createSlot(7L, 5, 1)));
+        when(runRepository.findBySlotId(7L)).thenReturn(Optional.of(run));
+
+        assertFalse(deliveryService.checkSlot(7L).available());
     }
 
     @Test
@@ -163,7 +181,7 @@ class DeliveryServiceTest {
     @Test
     void startRun_ownRun_startsAndPublishesDeliveryStarted() {
         DeliveryRun run = createRun(3L, "chauffeur");
-        run.markDelivered(1L);
+        run.findStop(1L).setDelivered(true);
         when(runRepository.findById(3L)).thenReturn(Optional.of(run));
         when(runRepository.save(any(DeliveryRun.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -174,6 +192,19 @@ class DeliveryServiceTest {
         verify(rabbitTemplate).convertAndSend(eq("delivery.started"), eq(""), captor.capture());
         assertEquals(3L, captor.getValue().runId());
         assertEquals(List.of(2L), captor.getValue().orderIds());
+    }
+
+    @Test
+    void startRun_alreadyStarted_publishesNothingAgain() {
+        DeliveryRun run = createRun(3L, "chauffeur");
+        run.start();
+        when(runRepository.findById(3L)).thenReturn(Optional.of(run));
+
+        RunResponse response = deliveryService.startRun("CHAUFFEUR", "chauffeur", 3L);
+
+        assertEquals(RunStatus.IN_PROGRESS, response.status());
+        verify(runRepository, never()).save(any());
+        verifyNoInteractions(rabbitTemplate);
     }
 
     @Test
@@ -207,7 +238,7 @@ class DeliveryServiceTest {
 
     @Test
     void markDelivered_existingStop_savesAndPublishesDeliveryCompleted() {
-        when(runRepository.findById(3L)).thenReturn(Optional.of(createRun(3L, "chauffeur")));
+        when(runRepository.findById(3L)).thenReturn(Optional.of(startedRun()));
         when(runRepository.save(any(DeliveryRun.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         RunResponse response = deliveryService.markDelivered("CHAUFFEUR", "chauffeur", 3L, 1L);
@@ -227,6 +258,28 @@ class DeliveryServiceTest {
                 () -> deliveryService.markDelivered("CHAUFFEUR", "chauffeur", 3L, 99L));
 
         assertEquals("Bestelling 99 zit niet in rit 3.", exception.getMessage());
+        verify(runRepository, never()).save(any());
+        verifyNoInteractions(rabbitTemplate);
+    }
+
+    @Test
+    void markDelivered_alreadyDelivered_publishesNothingAgain() {
+        DeliveryRun run = startedRun();
+        run.markDelivered(1L);
+        when(runRepository.findById(3L)).thenReturn(Optional.of(run));
+
+        deliveryService.markDelivered("CHAUFFEUR", "chauffeur", 3L, 1L);
+
+        verify(runRepository, never()).save(any());
+        verifyNoInteractions(rabbitTemplate);
+    }
+
+    @Test
+    void markDelivered_runNotStarted_throwsAndPublishesNothing() {
+        when(runRepository.findById(3L)).thenReturn(Optional.of(createRun(3L, "chauffeur")));
+
+        assertThrows(RunNotStartedException.class, () -> deliveryService.markDelivered("CHAUFFEUR", "chauffeur", 3L, 1L));
+
         verify(runRepository, never()).save(any());
         verifyNoInteractions(rabbitTemplate);
     }

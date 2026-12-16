@@ -7,6 +7,8 @@ import be.pxl.delivery.dto.response.SlotAvailabilityResponse;
 import be.pxl.delivery.dto.response.SlotResponse;
 import be.pxl.delivery.exception.ForbiddenException;
 import be.pxl.delivery.exception.RunNotFoundException;
+import be.pxl.delivery.exception.RunNotStartedException;
+import be.pxl.delivery.exception.SlotNotFoundException;
 import be.pxl.delivery.exception.StopNotFoundException;
 import be.pxl.delivery.model.RunStatus;
 import be.pxl.delivery.service.DeliveryService;
@@ -153,6 +155,32 @@ class DeliveryControllerTest {
     }
 
     @Test
+    void checkSlot_unknownSlot_returns404SlotNotFound() throws Exception {
+        when(deliveryService.checkSlot(99L)).thenThrow(new SlotNotFoundException(99L));
+
+        mockMvc.perform(get("/api/delivery/slots/99/availability"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("SLOT_NOT_FOUND"));
+    }
+
+    @Test
+    void checkSlot_idIsNotANumber_returns400() throws Exception {
+        mockMvc.perform(get("/api/delivery/slots/abc/availability"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void createSlot_invalidJson_returns400() throws Exception {
+        mockMvc.perform(post("/api/delivery/slots")
+                        .header("X-User-Role", "MEDEWERKER")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ geen json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
     void findMyRuns_returns200() throws Exception {
         when(deliveryService.findMyRuns("CHAUFFEUR", "chauffeur")).thenReturn(List.of(createRunResponse(RunStatus.PLANNED, false)));
 
@@ -207,5 +235,16 @@ class DeliveryControllerTest {
                         .header("X-User-Id", "chauffeur"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void markDelivered_runNotStarted_returns409() throws Exception {
+        when(deliveryService.markDelivered("CHAUFFEUR", "chauffeur", 3L, 42L)).thenThrow(new RunNotStartedException(3L));
+
+        mockMvc.perform(post("/api/delivery/runs/3/stops/42/delivered")
+                        .header("X-User-Role", "CHAUFFEUR")
+                        .header("X-User-Id", "chauffeur"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RUN_NOT_STARTED"));
     }
 }

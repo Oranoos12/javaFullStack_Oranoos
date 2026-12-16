@@ -1,5 +1,6 @@
 package be.pxl.delivery.model;
 
+import be.pxl.delivery.exception.RunNotStartedException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -79,6 +80,9 @@ public class DeliveryRun {
     }
 
     public void markDelivered(Long orderId) {
+        if (status != RunStatus.IN_PROGRESS) {
+            throw new RunNotStartedException(id);
+        }
         RunStop stop = findStop(orderId);
         if (stop != null) {
             stop.setDelivered(true);

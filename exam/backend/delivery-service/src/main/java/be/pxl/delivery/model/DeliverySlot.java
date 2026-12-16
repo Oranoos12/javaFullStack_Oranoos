@@ -41,9 +41,7 @@ public class DeliverySlot {
     }
 
     public void book() {
-        if (hasRoom()) {
-            booked = booked + 1;
-        }
+        booked = booked + 1;
     }
 
     public void release() {
@@ -53,6 +51,6 @@ public class DeliverySlot {
     }
 
     public int freePlaces() {
-        return capacity - booked;
+        return Math.max(0, capacity - booked);
     }
 }
