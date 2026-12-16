@@ -5,7 +5,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-@FeignClient(name = "delivery-service", fallback = DeliveryClientFallback.class)
+@FeignClient(name = "delivery-service", fallbackFactory = DeliveryClientFallbackFactory.class)
 public interface DeliveryClient {
 
     @GetMapping("/api/delivery/slots/{id}/availability")
