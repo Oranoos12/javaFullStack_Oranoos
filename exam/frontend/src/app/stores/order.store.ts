@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { tapResponse } from '@ngrx/operators';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { concatMap, pipe, switchMap, tap } from 'rxjs';
+import { concatMap, exhaustMap, pipe, switchMap, tap } from 'rxjs';
 import { Slot } from '../models/delivery';
 import { Order, OrderRequest } from '../models/order';
 import { DeliveryService } from '../services/delivery.service';
@@ -73,7 +73,7 @@ export const OrderStore = signalStore(
       )
     ),
 
-    place: rxMethod<{ order: OrderRequest; onSuccess: () => void }>(
+    place: rxMethod<{ order: OrderRequest; onSuccess: () => void; onError?: () => void }>(
       pipe(
         tap(() => patchState(store, { loading: true, error: null })),
         concatMap((input) =>
@@ -83,7 +83,10 @@ export const OrderStore = signalStore(
                 patchState(store, { orders: [order, ...store.orders()], box: [] });
                 input.onSuccess();
               },
-              error: (error) => patchState(store, { error: errorMessage(error, 'Bestellen is mislukt.') }),
+              error: (error) => {
+                patchState(store, { error: errorMessage(error, 'Bestellen is mislukt.') });
+                input.onError?.();
+              },
               finalize: () => patchState(store, { loading: false })
             })
           )
@@ -94,7 +97,7 @@ export const OrderStore = signalStore(
     cancel: rxMethod<number>(
       pipe(
         tap(() => patchState(store, { error: null })),
-        concatMap((orderId) =>
+        exhaustMap((orderId) =>
           orderService.cancel(orderId).pipe(
             tapResponse({
               next: (order) => patchState(store, { orders: replaceById(store.orders(), order) }),

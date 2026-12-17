@@ -27,6 +27,10 @@ export const InventoryStore = signalStore(
     lowItems: computed(() => store.items().filter((item) => item.low))
   })),
   withMethods((store, inventoryService = inject(InventoryService)) => ({
+    reset(): void {
+      patchState(store, initialState);
+    },
+
     load: rxMethod<void>(
       pipe(
         tap(() => patchState(store, { loading: true, error: null })),

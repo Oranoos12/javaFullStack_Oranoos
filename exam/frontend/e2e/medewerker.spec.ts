@@ -8,6 +8,7 @@ test('US4: a medewerker adds an ingredient and replenishes the stock', async ({ 
   await page.getByRole('link', { name: 'Recepten' }).first().click();
   await page.locator('#ingredient-name').fill(ingredient);
   await page.getByRole('button', { name: 'Toevoegen' }).click();
+  await expect(page.locator('#ingredient-name')).toHaveValue('');
 
   await page.getByRole('link', { name: 'Voorraad' }).first().click();
   const row = page.getByRole('row', { name: new RegExp(ingredient) });

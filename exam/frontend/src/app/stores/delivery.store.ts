@@ -26,6 +26,10 @@ export const DeliveryStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
   withMethods((store, deliveryService = inject(DeliveryService)) => ({
+    reset(): void {
+      patchState(store, initialState);
+    },
+
     load: rxMethod<void>(
       pipe(
         tap(() => patchState(store, { loading: true, error: null })),

@@ -51,7 +51,7 @@ export class Recipes implements OnInit {
   protected addIngredientLine(ingredientId = 0, quantity = 100): void {
     this.lines.push(this.fb.nonNullable.group({
       ingredientId: [ingredientId, [Validators.required, Validators.min(1)]],
-      quantityPerPerson: [quantity, [Validators.required, Validators.min(1)]]
+      quantityPerPerson: [quantity, [Validators.required, Validators.min(0.01)]]
     }));
   }
 
@@ -127,7 +127,9 @@ export class Recipes implements OnInit {
       this.ingredientForm.markAllAsTouched();
       return;
     }
-    this.store.createIngredient(this.ingredientForm.getRawValue());
-    this.ingredientForm.reset();
+    this.store.createIngredient({
+      ...this.ingredientForm.getRawValue(),
+      onSuccess: () => this.ingredientForm.reset()
+    });
   }
 }

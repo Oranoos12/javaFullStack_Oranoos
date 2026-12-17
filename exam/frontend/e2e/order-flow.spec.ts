@@ -28,6 +28,7 @@ test('US1 + US2 + US3 + US6: a klant orders a box and cancels it', async ({ page
   await expect(row.getByText('CONFIRMED')).toBeVisible();
  
   await row.getByRole('button', { name: /Annuleer bestelling/ }).click();
+  await row.getByRole('button', { name: 'Ja, annuleren' }).click();
   await expect(row.getByText('CANCELLED')).toBeVisible();
   await expect(row.getByRole('button', { name: /Annuleer bestelling/ })).toBeDisabled();
 });

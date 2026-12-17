@@ -20,6 +20,9 @@
       <div class="field" style="max-width: 160px">
         <label for="persons">Aantal personen</label>
         <input id="persons" type="number" formControlName="persons" min="1" max="8" />
+        @if (form.controls.persons.touched && form.controls.persons.invalid) {
+          <small role="alert">Kies 1 tot 8 personen.</small>
+        }
       </div>
     </section>
 
@@ -45,7 +48,7 @@
           <input id="city" formControlName="city" />
         </div>
       </div>
-      @if (form.controls.street.touched && form.controls.street.invalid) {
+      @if (addressInvalid()) {
         <small role="alert">Vul het volledige adres in.</small>
       }
     </section>

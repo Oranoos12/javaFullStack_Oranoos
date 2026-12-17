@@ -74,6 +74,12 @@ export class OrderNew implements OnInit {
     this.form.controls.slotId.markAsTouched();
   }
 
+  protected addressInvalid(): boolean {
+    const controls = this.form.controls;
+    return [controls.street, controls.number, controls.postalCode, controls.city]
+      .some((control) => control.touched && control.invalid);
+  }
+
   protected removeFromBox(recipeId: number): void {
     this.orderStore.toggleRecipe(recipeId);
   }
@@ -91,7 +97,12 @@ export class OrderNew implements OnInit {
         address: { street: value.street, number: value.number, postalCode: value.postalCode, city: value.city },
         recipeIds: this.orderStore.box()
       },
-      onSuccess: () => this.router.navigateByUrl('/bestellingen')
+      onSuccess: () => this.router.navigateByUrl('/bestellingen'),
+      onError: () => {
+        this.chosenSlot.set(null);
+        this.form.controls.slotId.setValue(0);
+        this.orderStore.loadSlots();
+      }
     });
   }
 }

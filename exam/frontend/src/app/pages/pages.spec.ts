@@ -187,6 +187,12 @@ describe('pages', () => {
     const root = fixture.nativeElement as HTMLElement;
  
     (root.querySelector('tbody button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(text(root)).toContain('Bestelling #4 annuleren?');
+    expect(orderServiceMock.cancel).not.toHaveBeenCalled();
+ 
+    const buttons = Array.from(root.querySelectorAll('tbody button')) as HTMLButtonElement[];
+    buttons.find((button) => button.textContent?.includes('Ja, annuleren'))!.click();
  
     expect(orderServiceMock.cancel).toHaveBeenCalledWith(4);
   });

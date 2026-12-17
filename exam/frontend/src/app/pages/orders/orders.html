@@ -28,10 +28,16 @@
         <td>{{ order.persons }}</td>
         <td><span class="badge status-{{ order.status }}">{{ order.status }}</span></td>
         <td>
-          <button type="button" class="btn small" [disabled]="!canCancel(order)" (click)="cancel(order.id)"
-                  [attr.aria-label]="'Annuleer bestelling ' + order.id">
-            Annuleren
-          </button>
+          @if (confirmId() === order.id) {
+            <span>Bestelling #{{ order.id }} annuleren?</span>
+            <button type="button" class="btn small" (click)="confirmId.set(null)">Nee</button>
+            <button type="button" class="btn small primary" (click)="cancel(order.id)">Ja, annuleren</button>
+          } @else {
+            <button type="button" class="btn small" [disabled]="!canCancel(order)" (click)="confirmId.set(order.id)"
+                    [attr.aria-label]="'Annuleer bestelling ' + order.id">
+              Annuleren
+            </button>
+          }
         </td>
       </tr>
     } @empty {

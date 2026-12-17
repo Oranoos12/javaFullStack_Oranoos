@@ -41,6 +41,9 @@
         </div>
         <button type="submit" class="btn" style="margin-top: 18px">Toevoegen</button>
       </form>
+      @if (ingredientForm.invalid && ingredientForm.touched) {
+        <small role="alert">Naam en eenheid zijn verplicht.</small>
+      }
     </section>
   </div>
 
@@ -75,6 +78,9 @@
         <input id="week" formControlName="week" style="width: 110px" />
       </div>
     </div>
+    @if ((form.controls.prepTimeMinutes.invalid || form.controls.persons.invalid || form.controls.week.invalid) && form.touched) {
+      <small role="alert">Bereidingstijd en personen moeten groter zijn dan 0, week is verplicht.</small>
+    }
 
     <fieldset class="field">
       <legend class="muted">Allergenen</legend>
@@ -101,6 +107,11 @@
         </div>
       }
       <button type="button" class="btn small" (click)="addIngredientLine()">+ Ingrediënt</button>
+      @if (lines.length === 0 && form.touched) {
+        <small role="alert">Een recept heeft minstens één ingrediënt.</small>
+      } @else if (lines.invalid && lines.touched) {
+        <small role="alert">Kies bij elke regel een ingrediënt en een hoeveelheid groter dan 0.</small>
+      }
     </fieldset>
 
     <div class="row">

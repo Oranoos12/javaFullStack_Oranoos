@@ -93,6 +93,18 @@ describe('OrderStore', () => {
     expect(store.box()).toEqual([1]);
     expect(onSuccess).not.toHaveBeenCalled();
   });
+
+  it('place() should call onError when the backend refuses', () => {
+    const onError = vi.fn();
+    orderServiceMock.place.mockReturnValueOnce(throwError(() => new HttpErrorResponse({
+      status: 409,
+      error: { code: 'SLOT_FULL', message: 'Leverslot 7 is volzet' }
+    })));
+
+    store.place({ order: request, onSuccess: vi.fn(), onError });
+
+    expect(onError).toHaveBeenCalled();
+  });
  
   it('cancel() should replace the order with the cancelled one', () => {
     store.loadOrders();

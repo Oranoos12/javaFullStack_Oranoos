@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Role } from '../../models/user';
 import { AuthService } from '../../services/auth.service';
+import { OrderStore } from '../../stores/order.store';
 
 @Component({
   selector: 'app-login',
@@ -12,6 +13,7 @@ import { AuthService } from '../../services/auth.service';
 export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly orderStore = inject(OrderStore);
   private readonly fb = inject(FormBuilder);
 
   protected readonly roles: Role[] = ['KLANT', 'MEDEWERKER', 'CHAUFFEUR'];
@@ -27,6 +29,7 @@ export class Login {
       return;
     }
     const value = this.form.getRawValue();
+    this.orderStore.reset();
     this.auth.login(value.username, value.role);
     this.router.navigateByUrl('/');
   }

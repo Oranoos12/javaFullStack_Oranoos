@@ -47,10 +47,20 @@ describe('RecipeStore beheer', () => {
   });
 
   it('loadIngredients() and createIngredient() should keep the ingredient list', () => {
+    const onSuccess = vi.fn();
     store.loadIngredients();
-    store.createIngredient({ name: 'Basilicum', unit: 'g' });
+    store.createIngredient({ name: 'Basilicum', unit: 'g', onSuccess });
 
     expect(store.ingredients().length).toBe(2);
+    expect(onSuccess).toHaveBeenCalled();
+  });
+
+  it('reset() should empty the store', () => {
+    store.loadIngredients();
+
+    store.reset();
+
+    expect(store.ingredients()).toEqual([]);
   });
 });
 
@@ -81,6 +91,14 @@ describe('InventoryStore', () => {
     expect(store.items()[0].quantityAvailable).toBe(1000);
     expect(store.lowItems().length).toBe(0);
   });
+
+  it('reset() should empty the store', () => {
+    store.load();
+
+    store.reset();
+
+    expect(store.items()).toEqual([]);
+  });
 });
 
 describe('DeliveryStore', () => {
@@ -108,5 +126,8 @@ describe('DeliveryStore', () => {
 
     store.deliver({ runId: 3, orderId: 1 });
     expect(store.runs()[0].stops[0].delivered).toBe(true);
+
+    store.reset();
+    expect(store.runs()).toEqual([]);
   });
 });

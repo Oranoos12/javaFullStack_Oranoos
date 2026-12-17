@@ -26,6 +26,10 @@ export const RecipeStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
   withMethods((store, recipeService = inject(RecipeService)) => ({
+    reset(): void {
+      patchState(store, initialState);
+    },
+
     loadWeek: rxMethod<string>(
       pipe(
         tap(() => patchState(store, { loading: true, error: null })),
@@ -89,13 +93,16 @@ export const RecipeStore = signalStore(
       )
     ),
 
-    createIngredient: rxMethod<{ name: string; unit: string }>(
+    createIngredient: rxMethod<{ name: string; unit: string; onSuccess: () => void }>(
       pipe(
         tap(() => patchState(store, { error: null })),
         concatMap((input) =>
           recipeService.createIngredient(input.name, input.unit).pipe(
             tapResponse({
-              next: (ingredient) => patchState(store, { ingredients: [...store.ingredients(), ingredient] }),
+              next: (ingredient) => {
+                patchState(store, { ingredients: [...store.ingredients(), ingredient] });
+                input.onSuccess();
+              },
               error: (error) => patchState(store, { error: errorMessage(error, 'Het ingrediënt kon niet aangemaakt worden.') })
             })
           )
