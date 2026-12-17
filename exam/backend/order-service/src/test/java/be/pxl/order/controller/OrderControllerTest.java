@@ -11,6 +11,7 @@ import be.pxl.order.exception.OrderNotFoundException;
 import be.pxl.order.exception.RecipeNotFoundException;
 import be.pxl.order.exception.ServiceUnavailableException;
 import be.pxl.order.exception.SlotFullException;
+import be.pxl.order.exception.SlotNotFoundException;
 import be.pxl.order.model.OrderStatus;
 import be.pxl.order.service.OrderService;
 import org.junit.jupiter.api.Test;
@@ -176,6 +177,30 @@ class OrderControllerTest {
     }
 
     @Test
+    void placeOrder_unknownSlot_returns404SlotNotFound() throws Exception {
+        when(orderService.placeOrder(any(), any(), any(OrderRequest.class))).thenThrow(new SlotNotFoundException(99L));
+
+        mockMvc.perform(post("/api/orders")
+                        .header("X-User-Role", "KLANT")
+                        .header("X-User-Id", "klant-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("SLOT_NOT_FOUND"));
+    }
+
+    @Test
+    void placeOrder_invalidJson_returns400() throws Exception {
+        mockMvc.perform(post("/api/orders")
+                        .header("X-User-Role", "KLANT")
+                        .header("X-User-Id", "klant-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"persons\": \"veel\" }"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
     void placeOrder_slotFull_returns409SlotFull() throws Exception {
         when(orderService.placeOrder(any(), any(), any(OrderRequest.class))).thenThrow(new SlotFullException(7L));
 
@@ -186,7 +211,7 @@ class OrderControllerTest {
                         .content(VALID_JSON))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SLOT_FULL"))
-                .andExpect(jsonPath("$.message").value("Leverslot 7 is volzet of bestaat niet."));
+                .andExpect(jsonPath("$.message").value("Leverslot 7 is volzet of de rit is al vertrokken."));
     }
 
     @Test

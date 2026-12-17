@@ -67,6 +67,12 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/RecipeResponse"
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
           content:
@@ -134,6 +140,12 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/RecipeResponse"
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
           content:
@@ -195,6 +207,12 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/IngredientResponse"
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
           content:
@@ -284,6 +302,12 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/OrderResponse"
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
           content:
@@ -444,6 +468,12 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/StockItemResponse"
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
           content:
@@ -474,6 +504,12 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/AvailabilityResponse"
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
           content:
@@ -599,6 +635,12 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/SlotResponse"
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
           content:

@@ -35,6 +35,7 @@ yarn-error.log
 /connect.lock
 /coverage
 /e2e-report
+/monocart-report
 /test-results
 /libpeerconnection.log
 testem.log

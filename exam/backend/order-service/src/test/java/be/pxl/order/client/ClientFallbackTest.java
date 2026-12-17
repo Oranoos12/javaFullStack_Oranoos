@@ -3,6 +3,7 @@ package be.pxl.order.client;
 import be.pxl.order.dto.client.AvailabilityRequest;
 import be.pxl.order.exception.RecipeNotFoundException;
 import be.pxl.order.exception.ServiceUnavailableException;
+import be.pxl.order.exception.SlotNotFoundException;
 import feign.FeignException;
 import feign.Request;
 import org.junit.jupiter.api.Test;
@@ -63,8 +64,17 @@ class ClientFallbackTest {
 
     @Test
     void deliveryFallback_throwsServiceUnavailable() {
-        DeliveryClient fallback = new DeliveryClientFallback();
+        DeliveryClient fallback = new DeliveryClientFallback(new RuntimeException("connection refused"));
 
         assertThrows(ServiceUnavailableException.class, () -> fallback.checkSlot(7L));
+    }
+
+    @Test
+    void deliveryFallback_slotNotFound_throwsSlotNotFound() {
+        DeliveryClient fallback = new DeliveryClientFallbackFactory().create(notFound());
+
+        SlotNotFoundException exception = assertThrows(SlotNotFoundException.class, () -> fallback.checkSlot(99L));
+
+        assertEquals("Leverslot met id 99 bestaat niet.", exception.getMessage());
     }
 }

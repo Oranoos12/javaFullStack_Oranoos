@@ -133,6 +133,7 @@ services:
       DB_URL: jdbc:mysql://orders-db:3306/orders
       RABBIT_HOST: rabbitmq
       LOKI_URL: http://loki:3100
+      TZ: Europe/Brussels
     depends_on:
       config-service:
         condition: service_healthy
